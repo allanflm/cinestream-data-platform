@@ -18,6 +18,3 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Power BI: arquivos temporários
-*.pbix.bak

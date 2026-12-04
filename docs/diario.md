@@ -121,6 +121,14 @@ Primeira carga: **2.915.245 linhas** em ~5,5 min. Segunda execução: nada novo 
 
 **Observação:** `movie_genres` ficou com 44.100 linhas na Bronze (duas fotos de 22.050), resultado esperado da segunda extração. A Silver precisa tratar os dois tipos de tabela: incremental (última versão por chave) e foto completa (só a última foto).
 
+## Estrutura do repositório e troca do Power BI
+
+- **Site em Next.js + Three.js no lugar do Power BI**, hospedado na Vercel. O site vai ler JSON agregado exportado da Gold, então nenhum token do Databricks fica exposto no navegador.
+- **Branches e pull requests:** nada vai direto para a `main`.
+- **Quality gates:** Ruff (Python), ESLint e Prettier (site) rodam no pre-commit e no GitHub Actions; o CI também faz o build do site.
+- **Gitleaks no pre-commit:** o repositório é público, então um token commitado vaza na hora.
+- **`AGENTS.md`** concentra as instruções para agentes de IA; o `CLAUDE.md` só aponta para ele.
+
 ## Passo 6 — Silver
 
 _(em andamento)_
