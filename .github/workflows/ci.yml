@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   site:
-    name: Site
+    name: Lint, formatação e build do site
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,7 +28,7 @@ jobs:
       - run: npm run build
 
   python:
-    name: Python
+    name: Lint do Python
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
