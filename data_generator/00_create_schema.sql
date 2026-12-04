@@ -1,6 +1,6 @@
 /* =====================================================================
    CineStream - Banco de origem (OLTP)
-   Passo 2: criação do banco, schema e tabelas
+   Criação do banco, schema e tabelas
    Executar conectado em: master
    ===================================================================== */
 

@@ -1,5 +1,5 @@
 """
-CineStream - Passo 3: carga do catálogo de filmes (MovieLens ml-latest-small)
+CineStream - Carga do catálogo de filmes (MovieLens ml-latest-small)
 
 O que faz:
   1. Lê data/movielens/ml-latest-small/movies.csv

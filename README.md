@@ -1,26 +1,14 @@
 # CineStream Data Platform
 
-Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**: de um banco transacional em SQL Server até um dashboard de negócio em um site 3D, passando por uma arquitetura medalhão no Databricks.
+Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**: os dados saem de um SQL Server, passam pelo Databricks e chegam a um dashboard em 3D na web.
 
-O projeto foi construído **de trás para frente**: primeiro foi definido o que o dashboard precisa responder, e só depois foram modeladas as tabelas e transformações necessárias.
+**Site:** https://cine-stream-eight-mu.vercel.app/ (dashboard em construção)
 
-## Arquitetura
+![Mapa do projeto](docs/mapa.png)
 
-```mermaid
-flowchart LR
-    subgraph Origem
-        ML[MovieLens<br/>catálogo real] --> SQL[(SQL Server<br/>Docker · OLTP)]
-        GEN[Gerador Python<br/>usuários, assinaturas,<br/>sessões] --> SQL
-    end
-    subgraph Databricks
-        B[Bronze<br/>dado bruto] --> S[Silver<br/>limpo e tipado] --> G[Gold<br/>modelo dimensional]
-    end
-    SQL -- carga incremental<br/>via updated_at --> B
-    G -- indicadores agregados --> PG[(Postgres<br/>Neon)]
-    PG --> WEB[Site Next.js + Three.js<br/>Vercel]
-```
+<sub>Para editar o mapa, abra `docs/mapa.excalidraw` em [excalidraw.com](https://excalidraw.com).</sub>
 
-## Perguntas que o dashboard responde
+## O que o dashboard responde
 
 | Página | Indicadores |
 |---|---|
@@ -29,55 +17,61 @@ flowchart LR
 | Comportamento | Mapa de calor dia x hora, consumo por dispositivo e por estado |
 | Retenção *(v2)* | Análise de coorte |
 
-## Modelo da origem
+## Pastas
+
+| Caminho | Para que serve |
+|---|---|
+| `data_generator/` | Cria o banco de origem, carrega os filmes do MovieLens e simula usuários, assinaturas e sessões |
+| `ingestion/` | Envia ao Databricks só o que mudou no SQL Server |
+| `databricks/` | Notebooks Bronze, Silver, Gold e exportação para o Postgres |
+| `databricks.yml` | Job que roda os notebooks em sequência |
+| `web/` | Site em Next.js |
+| `docs/` | Mapa do projeto e modelo do banco de origem |
+
+<details>
+<summary>Modelo do banco de origem</summary>
 
 ![Modelo da origem](docs/modelo_origem.png)
 
-Destaques do modelo:
+</details>
 
-- **Assinatura = um período em um plano.** Troca de plano fecha a linha atual e abre outra (`end_reason = 'plan_change'`), então o churn conta apenas quem realmente cancelou.
-- **`updated_at` em todas as tabelas**, base da carga incremental para o Databricks.
-- **Restrições no banco** (`CHECK`, `UNIQUE`, FKs), para que até os dados simulados respeitem as regras de negócio.
+## Como rodar
 
-## Stack
+**Pré-requisitos:** Docker Desktop, Python 3.11+, [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server), PowerShell 7, Node 24, [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install.html) e um Postgres (usamos o Neon).
 
-SQL Server 2022 (Docker) · Python (pandas, SQLAlchemy) · Databricks (PySpark, Delta Lake, Unity Catalog) · Postgres (Neon) · Next.js, Three.js · Vercel · GitHub Actions
-
-## Estrutura
-
-```
-cinestream-data-platform/
-├── sql/              # DDL do banco de origem
-├── data_generator/   # carga do MovieLens e simulação dos dados
-├── ingestion/        # extrator incremental SQL Server -> landing no Databricks
-├── databricks/       # notebooks bronze / silver / gold / exportação
-├── databricks.yml    # job que roda os notebooks em sequência
-├── web/              # site do dashboard (Next.js)
-├── docs/             # diagramas e diário de decisões
-└── docker-compose.yml
-```
-
-## Como reproduzir
-
-**Pré-requisitos:** Docker Desktop, Python 3.11+, [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server) e PowerShell 7.
-
-1. Suba o ambiente (Docker, `.venv` e SQL Server) com um comando:
+1. Suba o SQL Server e o ambiente Python:
    ```powershell
    .\dev.ps1          # para desligar: .\dev.ps1 down
    ```
-2. Crie o banco executando `sql/01_create_schema.sql` (conectado em `master`).
-3. Baixe o [MovieLens ml-latest-small](https://grouplens.org/datasets/movielens/latest/) e descompacte em `data/movielens/` (são usados `movies.csv` e `ratings.csv`).
-4. Carregue o catálogo e simule a operação:
+2. Crie o banco executando `data_generator/00_create_schema.sql`, conectado em `master`.
+3. Baixe o [MovieLens ml-latest-small](https://grouplens.org/datasets/movielens/latest/) e coloque `movies.csv` e `ratings.csv` em `data/movielens/`.
+4. Carregue os filmes e simule a operação:
    ```powershell
    python data_generator/01_load_movielens.py
    python data_generator/02_simulate_platform.py
    ```
-5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode os notebooks de `databricks/` na ordem (`01_bronze`, `02_silver`, `03_gold`, `04_export_postgres`). O último precisa da URL do Postgres no segredo `postgres_url`, do escopo `cinestream`:
+5. Entre no Databricks e guarde a URL do Postgres, copiada para a área de transferência:
+   ```powershell
+   databricks auth login --profile cinestream
+   databricks secrets create-scope cinestream --profile cinestream
+   Get-Clipboard | databricks secrets put-secret cinestream postgres_url --profile cinestream
+   ```
+6. No SQL Editor do Databricks, crie o catálogo, os schemas e o volume que recebe os arquivos:
+   ```sql
+   CREATE CATALOG IF NOT EXISTS cinestream;
+   CREATE SCHEMA IF NOT EXISTS cinestream.landing;
+   CREATE SCHEMA IF NOT EXISTS cinestream.bronze;
+   CREATE SCHEMA IF NOT EXISTS cinestream.silver;
+   CREATE SCHEMA IF NOT EXISTS cinestream.gold;
+   CREATE VOLUME IF NOT EXISTS cinestream.landing.raw;
+   ```
+7. Envie os dados, publique o job e rode:
    ```powershell
    python ingestion/extract_to_landing.py
+   databricks bundle deploy
+   databricks bundle run atualizar_dashboard
    ```
-
-6. Para rodar o site (requer Node 24):
+8. Rode o site em `localhost:3000`:
    ```powershell
    npm --prefix web ci
    npm --prefix web run dev
@@ -91,19 +85,12 @@ Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez
 
 ## Progresso
 
-- [x] 0. Definição do dashboard
-- [x] 1. Ambiente (SQL Server em Docker)
-- [x] 2. Modelagem da origem
-- [x] 3. Catálogo de filmes (9.742 filmes do MovieLens)
-- [x] 4. Simulação de usuários, assinaturas e sessões (2,2 milhões de sessões)
-- [x] 5. Ingestão no Databricks (extrator incremental + Bronze com Auto Loader)
-- [x] 6. Silver (deduplicação e validação)
-- [x] 7. Gold (modelo dimensional)
-- [x] 8. Exportação da Gold para o Postgres (Neon)
-- [ ] 9. Orquestração e CI/CD
-- [ ] 10. Dashboard em site 3D (Next.js + Three.js na Vercel)
-
-As decisões de cada etapa estão registradas em [`docs/diario.md`](docs/diario.md).
+- [x] Banco de origem e simulação (50 mil usuários e 2,2 milhões de sessões)
+- [x] Ingestão incremental no Databricks
+- [x] Bronze, Silver e Gold
+- [x] Exportação para o Postgres e job que roda tudo
+- [ ] Dashboard em 3D (Next.js + Three.js)
+- [ ] Geração de dados novos todo dia
 
 ## Créditos dos dados
 

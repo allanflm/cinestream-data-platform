@@ -1,5 +1,5 @@
 """
-CineStream - Passo 4: simulação da operação da plataforma
+CineStream - Simulação da operação da plataforma
 
 Gera, de forma reprodutível (seed fixa), o histórico de jan/2025 até "hoje":
   - usuários           cadastros crescendo mês a mês, com picos em férias
