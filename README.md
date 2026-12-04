@@ -70,7 +70,7 @@ cinestream-data-platform/
    python data_generator/01_load_movielens.py
    python data_generator/02_simulate_platform.py
    ```
-5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode o notebook `databricks/01_bronze.py`:
+5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode os notebooks `databricks/01_bronze.py` e `databricks/02_silver.py`, nessa ordem:
    ```powershell
    python ingestion/extract_to_landing.py
    ```
@@ -95,7 +95,8 @@ Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez
 - [x] 3. Catálogo de filmes (9.742 filmes do MovieLens)
 - [x] 4. Simulação de usuários, assinaturas e sessões (2,2 milhões de sessões)
 - [x] 5. Ingestão no Databricks (extrator incremental + Bronze com Auto Loader)
-- [ ] 6–8. Bronze → Silver → Gold
+- [x] 6. Silver (deduplicação e validação)
+- [ ] 7–8. Gold
 - [ ] 9. Orquestração e CI/CD
 - [ ] 10. Dashboard em site 3D (Next.js + Three.js na Vercel)
 

@@ -131,4 +131,17 @@ Primeira carga: **2.915.245 linhas** em ~5,5 min. Segunda execução: nada novo 
 
 ## Passo 6 — Silver
 
-_(em andamento)_
+A Silver guarda o **estado atual** de cada registro. Os dados já chegam tipados e limpos da origem, então o trabalho aqui é deduplicar e validar.
+
+- **Tabelas incrementais:** fica a versão com o maior `updated_at` de cada chave. Se houver empate, vale o arquivo da extração mais recente.
+- **`movie_genres`:** fica só a última foto (de 44.100 para 22.050 linhas).
+- **Recriada por inteiro a cada execução**, em vez de `MERGE`: com 2,9 milhões de linhas leva ~2 min, e rodar de novo dá sempre o mesmo resultado.
+- **Validação no final:** chave nula, registro órfão ou tipo inesperado interrompe o notebook, e a Gold não roda sobre dado ruim.
+
+**Limitação:** linhas apagadas na origem continuam na Silver, porque a carga por `updated_at` não enxerga exclusões. Só `movie_genres`, que vem inteira, reflete exclusões.
+
+Script: `databricks/02_silver.py`
+
+## Passo 7 — Gold
+
+_(a fazer)_
