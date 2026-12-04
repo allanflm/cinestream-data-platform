@@ -33,6 +33,7 @@ def ingest(table: str) -> int:
     """Leva os arquivos novos da landing para a tabela Bronze e devolve quantas linhas entraram."""
     checkpoint = f"{CHECKPOINTS}/{table}"
     target = f"{CATALOG}.bronze.{table}"
+    before = spark.table(target).count() if spark.catalog.tableExists(target) else 0
 
     query = (
         spark.readStream.format("cloudFiles")
@@ -52,7 +53,8 @@ def ingest(table: str) -> int:
         .toTable(target)
     )
     query.awaitTermination()
-    return sum(p["numInputRows"] for p in query.recentProgress)
+    # No serverless o progresso do streaming pode vir sem numInputRows; contar a tabela é mais confiável
+    return spark.table(target).count() - before
 
 # COMMAND ----------
 

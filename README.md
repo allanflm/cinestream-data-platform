@@ -48,6 +48,7 @@ SQL Server 2022 (Docker) · Python (pandas, SQLAlchemy) · Databricks (PySpark, 
 cinestream-data-platform/
 ├── sql/              # DDL do banco de origem
 ├── data_generator/   # carga do MovieLens e simulação dos dados
+├── ingestion/        # extrator incremental SQL Server -> landing no Databricks
 ├── databricks/       # notebooks bronze / silver / gold
 ├── powerbi/          # dashboard (.pbix)
 ├── docs/             # diagramas e diário de decisões
@@ -69,6 +70,10 @@ cinestream-data-platform/
    python data_generator/01_load_movielens.py
    python data_generator/02_simulate_platform.py
    ```
+5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode o notebook `databricks/01_bronze.py`:
+   ```powershell
+   python ingestion/extract_to_landing.py
+   ```
 
 > A senha do `docker-compose.yml` é apenas para o ambiente local de desenvolvimento.
 
@@ -79,7 +84,7 @@ cinestream-data-platform/
 - [x] 2. Modelagem da origem
 - [x] 3. Catálogo de filmes (9.742 filmes do MovieLens)
 - [x] 4. Simulação de usuários, assinaturas e sessões (2,2 milhões de sessões)
-- [ ] 5. Ingestão no Databricks
+- [x] 5. Ingestão no Databricks (extrator incremental + Bronze com Auto Loader)
 - [ ] 6–8. Bronze → Silver → Gold
 - [ ] 9. Orquestração e CI/CD
 - [ ] 10. Dashboard no Power BI

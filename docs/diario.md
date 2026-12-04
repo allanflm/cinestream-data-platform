@@ -90,6 +90,37 @@ Desempenho: a simulação leva ~20 s; a gravação leva ~6 min, quase tudo nas 2
 
 Script: `data_generator/02_simulate_platform.py`
 
-## Passo 5 — Ingestão no Databricks
+## Passo 5 — Ingestão no Databricks (landing + Bronze)
+
+**Problema:** o Databricks Free Edition só tem computação serverless e acesso restrito à internet, então não consegue *puxar* dados de um SQL Server local.
+
+**Solução: empurrar para uma landing zone**, o mesmo padrão de ferramentas como ADF e Fivetran:
+
+```
+SQL Server ──extrator Python──► Parquet ──upload──► Volume (landing) ──Auto Loader──► Bronze (Delta)
+```
+
+### Extrator (`ingestion/extract_to_landing.py`)
+
+1. **Incremental por `updated_at`**, com watermark por tabela. O limite inferior é **inclusivo** (at-least-once): é melhor repetir uma linha do que perder outra que caiu no mesmo segundo; a Silver deduplica.
+2. **Tabelas sem `updated_at` (`movie_genres`) vão inteiras** a cada execução (foto completa).
+3. **Schema vindo da origem** (`INFORMATION_SCHEMA`): `DECIMAL(10,2)` chega como `decimal(10,2)` em todos os arquivos, sem o Parquet inferir tipos diferentes por arquivo.
+4. **Watermarks guardados no próprio Volume** (`_state/watermarks.json`): se a landing for apagada, o estado vai junto e a próxima execução refaz a carga completa.
+5. **Autenticação pela CLI do Databricks** (`databricks auth login`, perfil `cinestream`): nenhum token no código.
+
+Primeira carga: **2.915.245 linhas** em ~5,5 min. Segunda execução: nada novo nas tabelas incrementais, confirmando o watermark.
+
+### Bronze (`databricks/01_bronze.py`)
+
+- **Auto Loader** com checkpoint por tabela: cada arquivo é lido uma única vez.
+- **`trigger(availableNow=True)`**: processa o pendente e encerra, o modo suportado no serverless e ideal para jobs.
+- **Append-only, sem transformação**, com `ingest_date`, `_source_file` e `_ingested_at` para rastreabilidade.
+- O notebook vem do GitHub via **Git folder**, então o código que roda no Databricks é o versionado.
+
+**Problema encontrado:** no serverless, `query.recentProgress` pode vir sem `numInputRows`; a contagem de linhas novas passou a ser feita pela diferença de `count()` antes e depois.
+
+**Observação:** `movie_genres` ficou com 44.100 linhas na Bronze (duas fotos de 22.050), resultado esperado da segunda extração. A Silver precisa tratar os dois tipos de tabela: incremental (última versão por chave) e foto completa (só a última foto).
+
+## Passo 6 — Silver
 
 _(em andamento)_
