@@ -1,0 +1,2 @@
+# O Prettier exige LF, inclusive no Windows
+web/** text=auto eol=lf

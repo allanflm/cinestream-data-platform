@@ -1,6 +1,6 @@
 # CineStream Data Platform
 
-Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**: de um banco transacional em SQL Server até um dashboard de negócio no Power BI, passando por uma arquitetura medalhão no Databricks.
+Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**: de um banco transacional em SQL Server até um dashboard de negócio em um site 3D, passando por uma arquitetura medalhão no Databricks.
 
 O projeto foi construído **de trás para frente**: primeiro foi definido o que o dashboard precisa responder, e só depois foram modeladas as tabelas e transformações necessárias.
 
@@ -16,7 +16,7 @@ flowchart LR
         B[Bronze<br/>dado bruto] --> S[Silver<br/>limpo e tipado] --> G[Gold<br/>modelo dimensional]
     end
     SQL -- carga incremental<br/>via updated_at --> B
-    G --> PBI[Power BI<br/>dashboard]
+    G -- JSON agregado --> WEB[Site Next.js + Three.js<br/>Vercel]
 ```
 
 ## Perguntas que o dashboard responde
@@ -40,7 +40,7 @@ Destaques do modelo:
 
 ## Stack
 
-SQL Server 2022 (Docker) · Python (pandas, SQLAlchemy) · Databricks (PySpark, Delta Lake, Unity Catalog) · Power BI · GitHub
+SQL Server 2022 (Docker) · Python (pandas, SQLAlchemy) · Databricks (PySpark, Delta Lake, Unity Catalog) · Next.js, Three.js · Vercel · GitHub Actions
 
 ## Estrutura
 
@@ -50,7 +50,7 @@ cinestream-data-platform/
 ├── data_generator/   # carga do MovieLens e simulação dos dados
 ├── ingestion/        # extrator incremental SQL Server -> landing no Databricks
 ├── databricks/       # notebooks bronze / silver / gold
-├── powerbi/          # dashboard (.pbix)
+├── web/              # site do dashboard (Next.js)
 ├── docs/             # diagramas e diário de decisões
 └── docker-compose.yml
 ```
@@ -75,7 +75,17 @@ cinestream-data-platform/
    python ingestion/extract_to_landing.py
    ```
 
+6. Para rodar o site (requer Node 24):
+   ```powershell
+   npm --prefix web ci
+   npm --prefix web run dev
+   ```
+
 > A senha do `docker-compose.yml` é apenas para o ambiente local de desenvolvimento.
+
+## Como contribuir
+
+Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez: a cada commit, os hooks procuram segredos e checam o código com Ruff, ESLint e Prettier. O GitHub Actions repete os checks de código e faz o build do site no PR.
 
 ## Progresso
 
@@ -87,7 +97,7 @@ cinestream-data-platform/
 - [x] 5. Ingestão no Databricks (extrator incremental + Bronze com Auto Loader)
 - [ ] 6–8. Bronze → Silver → Gold
 - [ ] 9. Orquestração e CI/CD
-- [ ] 10. Dashboard no Power BI
+- [ ] 10. Dashboard em site 3D (Next.js + Three.js na Vercel)
 
 As decisões de cada etapa estão registradas em [`docs/diario.md`](docs/diario.md).
 
