@@ -144,4 +144,28 @@ Script: `databricks/02_silver.py`
 
 ## Passo 7 — Gold
 
+Modelo dimensional com só o que as 3 páginas do dashboard pedem. **Nenhum dado pessoal** (nome, e-mail, nascimento) chega na Gold, porque ela alimenta um site público.
+
+- **Dimensões:** `dim_date`, `dim_plan`, `dim_user`, `dim_movie` e `bridge_movie_genre` (um filme tem vários gêneros).
+- **Fatos:** `fact_subscriber_month`, `fact_payments`, `fact_viewing_sessions` e `fact_ratings`.
+- **`fact_subscriber_month`** compara quem estava ativo no fim de cada mês com o mês anterior: `new`, `reactivated`, `retained` ou `churned`. Daí saem ativos, novos, cancelamentos, churn, MRR e ticket médio, e depois a análise de coorte.
+- **Validação no final:** ativos e receita precisam bater com a Silver.
+
+**Definições**
+
+| Indicador | Regra |
+|---|---|
+| Churn | quem estava ativo no fim do mês anterior e não está mais |
+| Conclusão | assistiu 90% ou mais do filme |
+| Abandono | parou antes de 30% |
+| Receita | só pagamentos recebidos, sem falhas nem reembolsos |
+
+**Churn de 5,9% ou 7,0%?** Os 5,9% do passo 4 contam só o cancelamento voluntário. Somando quem saiu por falha de pagamento, a média do mesmo período é 7,0%. A coluna `churn_reason` separa os dois.
+
+**Cuidados para o dashboard:** outubro/2026 está incompleto (dados até o dia 21), então o churn dele parece menor. E um filme com vários gêneros conta em todos eles, então as horas por gênero não devem ser somadas.
+
+Script: `databricks/03_gold.py`
+
+## Passo 8 — Exportação para o site
+
 _(a fazer)_

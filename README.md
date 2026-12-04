@@ -70,7 +70,7 @@ cinestream-data-platform/
    python data_generator/01_load_movielens.py
    python data_generator/02_simulate_platform.py
    ```
-5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode os notebooks `databricks/01_bronze.py` e `databricks/02_silver.py`, nessa ordem:
+5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode os notebooks de `databricks/` na ordem (`01_bronze`, `02_silver`, `03_gold`):
    ```powershell
    python ingestion/extract_to_landing.py
    ```
@@ -96,7 +96,8 @@ Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez
 - [x] 4. Simulação de usuários, assinaturas e sessões (2,2 milhões de sessões)
 - [x] 5. Ingestão no Databricks (extrator incremental + Bronze com Auto Loader)
 - [x] 6. Silver (deduplicação e validação)
-- [ ] 7–8. Gold
+- [x] 7. Gold (modelo dimensional)
+- [ ] 8. Exportação da Gold para o site (JSON agregado)
 - [ ] 9. Orquestração e CI/CD
 - [ ] 10. Dashboard em site 3D (Next.js + Three.js na Vercel)
 
