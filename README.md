@@ -16,7 +16,8 @@ flowchart LR
         B[Bronze<br/>dado bruto] --> S[Silver<br/>limpo e tipado] --> G[Gold<br/>modelo dimensional]
     end
     SQL -- carga incremental<br/>via updated_at --> B
-    G -- JSON agregado --> WEB[Site Next.js + Three.js<br/>Vercel]
+    G -- indicadores agregados --> PG[(Postgres<br/>Neon)]
+    PG --> WEB[Site Next.js + Three.js<br/>Vercel]
 ```
 
 ## Perguntas que o dashboard responde
@@ -40,7 +41,7 @@ Destaques do modelo:
 
 ## Stack
 
-SQL Server 2022 (Docker) · Python (pandas, SQLAlchemy) · Databricks (PySpark, Delta Lake, Unity Catalog) · Next.js, Three.js · Vercel · GitHub Actions
+SQL Server 2022 (Docker) · Python (pandas, SQLAlchemy) · Databricks (PySpark, Delta Lake, Unity Catalog) · Postgres (Neon) · Next.js, Three.js · Vercel · GitHub Actions
 
 ## Estrutura
 
@@ -49,7 +50,8 @@ cinestream-data-platform/
 ├── sql/              # DDL do banco de origem
 ├── data_generator/   # carga do MovieLens e simulação dos dados
 ├── ingestion/        # extrator incremental SQL Server -> landing no Databricks
-├── databricks/       # notebooks bronze / silver / gold
+├── databricks/       # notebooks bronze / silver / gold / exportação
+├── databricks.yml    # job que roda os notebooks em sequência
 ├── web/              # site do dashboard (Next.js)
 ├── docs/             # diagramas e diário de decisões
 └── docker-compose.yml
@@ -70,7 +72,7 @@ cinestream-data-platform/
    python data_generator/01_load_movielens.py
    python data_generator/02_simulate_platform.py
    ```
-5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode os notebooks de `databricks/` na ordem (`01_bronze`, `02_silver`, `03_gold`):
+5. Envie para o Databricks (requer `databricks auth login --profile cinestream`) e rode os notebooks de `databricks/` na ordem (`01_bronze`, `02_silver`, `03_gold`, `04_export_postgres`). O último precisa da URL do Postgres no segredo `postgres_url`, do escopo `cinestream`:
    ```powershell
    python ingestion/extract_to_landing.py
    ```
@@ -97,7 +99,7 @@ Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez
 - [x] 5. Ingestão no Databricks (extrator incremental + Bronze com Auto Loader)
 - [x] 6. Silver (deduplicação e validação)
 - [x] 7. Gold (modelo dimensional)
-- [ ] 8. Exportação da Gold para o site (JSON agregado)
+- [x] 8. Exportação da Gold para o Postgres (Neon)
 - [ ] 9. Orquestração e CI/CD
 - [ ] 10. Dashboard em site 3D (Next.js + Three.js na Vercel)
 
