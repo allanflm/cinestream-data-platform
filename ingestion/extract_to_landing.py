@@ -1,5 +1,5 @@
 """
-CineStream - Passo 5: extração incremental SQL Server -> landing zone no Databricks
+CineStream - Extração incremental SQL Server -> landing zone no Databricks
 
 O Databricks Free Edition não alcança o SQL Server local, então os dados são
 *empurrados*: este script lê o que mudou, grava Parquet e envia para um Volume
