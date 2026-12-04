@@ -166,6 +166,19 @@ Modelo dimensional com só o que as 3 páginas do dashboard pedem. **Nenhum dado
 
 Script: `databricks/03_gold.py`
 
-## Passo 8 — Exportação para o site
+## Passo 8 — Exportação para o Postgres
 
-_(a fazer)_
+**Mudança de plano:** o site ia ler arquivos JSON, mas vai ler de um Postgres no Neon. Assim o job atualiza os dados sem precisar de commit nem de deploy do site.
+
+**Por que o site não lê direto do Databricks:** o warehouse desliga quando fica parado, então a primeira visita seria lenta. E, no plano gratuito, estourar a cota derrubaria o site.
+
+- **7 tabelas agregadas** no schema `dashboard`, com 9,7 MB no total.
+- **Tudo em uma transação:** o site vê os dados antigos até os novos estarem completos.
+- **URL do banco nos segredos do Databricks**, fora do código.
+- **Job `atualizar_dashboard` (`databricks.yml`):** Bronze → Silver → Gold → Postgres. Se uma etapa falha, as seguintes não rodam. Ele lê os notebooks da `main` no GitHub, sem precisar de Pull no Databricks.
+
+Script: `databricks/04_export_postgres.py`
+
+## Passo 9 — Atualização dos dados
+
+_(a fazer)_ A simulação parou em 21/10/2026. Falta um script que gere só os dias novos, envie ao Databricks e dispare o job.
