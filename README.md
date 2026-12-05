@@ -23,8 +23,8 @@ Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**
 |---|---|
 | `data_generator/` | Cria o banco de origem, carrega os filmes do MovieLens e simula usuários, assinaturas e sessões |
 | `ingestion/` | Envia ao Databricks só o que mudou no SQL Server |
-| `databricks/` | Notebooks Bronze, Silver, Gold e exportação para o Postgres |
-| `databricks.yml` | Job que roda os notebooks em sequência |
+| `databricks/` | Notebooks que geram os dias novos, Bronze, Silver, Gold e exportação para o Postgres |
+| `databricks.yml` | Job que roda os notebooks em sequência, todo dia às 6h |
 | `web/` | Site em Next.js |
 | `docs/` | Mapa do projeto e modelo do banco de origem |
 
@@ -90,7 +90,7 @@ Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez
 - [x] Bronze, Silver e Gold
 - [x] Exportação para o Postgres e job que roda tudo
 - [ ] Dashboard em 3D (Next.js + Three.js)
-- [ ] Geração de dados novos todo dia
+- [x] Geração de dados novos todo dia
 
 ## Créditos dos dados
 
