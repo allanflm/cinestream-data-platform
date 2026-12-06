@@ -23,7 +23,7 @@ Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**
 |---|---|
 | `data_generator/` | Cria o banco de origem, carrega os filmes do MovieLens e simula usuários, assinaturas e sessões |
 | `ingestion/` | Envia ao Databricks só o que mudou no SQL Server |
-| `databricks/` | Notebooks que geram os dias novos, Bronze, Silver, Gold e exportação para o Postgres |
+| `databricks/` | Notebooks que geram os dias novos, Bronze, Silver, cartazes do TMDB, Gold e exportação para o Postgres |
 | `databricks.yml` | Job que roda os notebooks em sequência, todo dia às 6h |
 | `web/` | Site em Next.js |
 | `docs/` | Mapa do projeto e modelo do banco de origem |
@@ -44,17 +44,18 @@ Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**
    .\dev.ps1          # para desligar: .\dev.ps1 down
    ```
 2. Crie o banco executando `data_generator/00_create_schema.sql`, conectado em `master`.
-3. Baixe o [MovieLens ml-latest-small](https://grouplens.org/datasets/movielens/latest/) e coloque `movies.csv` e `ratings.csv` em `data/movielens/`.
+3. Baixe o [MovieLens ml-latest-small](https://grouplens.org/datasets/movielens/latest/) e coloque `movies.csv`, `ratings.csv` e `links.csv` em `data/movielens/`.
 4. Carregue os filmes e simule a operação:
    ```powershell
    python data_generator/01_load_movielens.py
    python data_generator/02_simulate_platform.py
    ```
-5. Entre no Databricks e guarde a URL do Postgres, copiada para a área de transferência:
+5. Entre no Databricks e guarde a URL do Postgres, copiada para a área de transferência. Depois guarde o token de leitura da [API do TMDB](https://www.themoviedb.org/settings/api), que busca os cartazes (o comando pede o valor sem mostrá-lo):
    ```powershell
    databricks auth login --profile cinestream
    databricks secrets create-scope cinestream --profile cinestream
    Get-Clipboard | databricks secrets put-secret cinestream postgres_url --profile cinestream
+   databricks secrets put-secret cinestream tmdb_token --profile cinestream
    ```
 6. No SQL Editor do Databricks, crie o catálogo, os schemas e o volume que recebe os arquivos:
    ```sql
@@ -65,9 +66,10 @@ Projeto de dados de ponta a ponta para uma **plataforma de streaming fictícia**
    CREATE SCHEMA IF NOT EXISTS cinestream.gold;
    CREATE VOLUME IF NOT EXISTS cinestream.landing.raw;
    ```
-7. Envie os dados, publique o job e rode:
+7. Envie os dados e o `links.csv`, que liga cada filme ao TMDB. Depois publique o job e rode:
    ```powershell
    python ingestion/extract_to_landing.py
+   databricks fs cp data/movielens/links.csv dbfs:/Volumes/cinestream/landing/raw/movielens/links.csv --profile cinestream
    databricks bundle deploy
    databricks bundle run atualizar_dashboard
    ```
@@ -95,3 +97,5 @@ Toda mudança entra por branch e pull request. Rode `pre-commit install` uma vez
 ## Créditos dos dados
 
 Catálogo de filmes: F. Maxwell Harper and Joseph A. Konstan. 2015. *The MovieLens Datasets: History and Context.* ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1–19:19. Usuários, assinaturas, pagamentos e sessões são **dados simulados**.
+
+Cartazes, títulos em português e sinopses: [The Movie Database (TMDB)](https://www.themoviedb.org). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
