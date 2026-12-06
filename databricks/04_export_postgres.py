@@ -61,20 +61,35 @@ TABLES = {
           GROUP BY ALL
         ),
         ratings AS (
-          SELECT movie_id, count(*) AS ratings, double(avg(rating)) AS avg_rating
+          SELECT
+            movie_id,
+            count(*) AS ratings,
+            double(avg(rating)) AS avg_rating,
+            -- quantas notas em cada meia estrela, de 0.5 a 5.0
+            array(""" + ", ".join(f"count_if(rating = {n / 2})" for n in range(1, 11)) + """) AS rating_histogram
           FROM cinestream.gold.fact_ratings
           GROUP BY ALL
+        ),
+        overall AS (
+          SELECT double(avg(rating)) AS avg_rating FROM cinestream.gold.fact_ratings
         ),
         genres AS (
           SELECT movie_id, sort_array(collect_list(genre_name)) AS genres
           FROM cinestream.gold.bridge_movie_genre
           GROUP BY ALL
         )
-        SELECT movie_id, m.title, m.release_year, g.genres, s.* EXCEPT (movie_id), r.* EXCEPT (movie_id)
+        SELECT
+          movie_id, m.title, m.title_pt, m.original_title, m.release_year, m.release_date, m.runtime_min,
+          m.directors, m.top_cast, m.overview, m.poster_path, m.backdrop_path, m.tmdb_id, g.genres,
+          s.* EXCEPT (movie_id), r.* EXCEPT (movie_id),
+          -- Média bayesiana, como no IMDb: com poucas notas, o filme fica perto da média geral.
+          -- Cada filme ganha 10 notas "virtuais" com a média geral.
+          (r.ratings * r.avg_rating + 10 * o.avg_rating) / (r.ratings + 10) AS weighted_rating
         FROM cinestream.gold.dim_movie m
         JOIN sessions s USING (movie_id)
         LEFT JOIN ratings r USING (movie_id)
         LEFT JOIN genres g USING (movie_id)
+        CROSS JOIN overall o
     """,
     # Um filme com vários gêneros conta em todos eles
     "genres": """
@@ -124,6 +139,7 @@ POSTGRES_TYPES = {
     "date": "date",
     "timestamp": "timestamptz",
     "array<string>": "text[]",
+    "array<bigint>": "bigint[]",
 }
 
 

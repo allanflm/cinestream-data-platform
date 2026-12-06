@@ -52,9 +52,14 @@
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- A ficha vem do TMDB (02b_cartazes), que já tem uma linha por filme.
+# MAGIC -- duration_min é a duração simulada que a origem usa nas sessões; runtime_min é a real.
 # MAGIC CREATE OR REPLACE TABLE cinestream.gold.dim_movie AS
-# MAGIC SELECT movie_id, title, release_year, duration_min
-# MAGIC FROM cinestream.silver.movies
+# MAGIC SELECT
+# MAGIC   m.movie_id, m.title, p.title_pt, p.original_title, m.release_year, p.release_date, m.duration_min, p.runtime_min,
+# MAGIC   p.directors, p.top_cast, p.overview, p.poster_path, p.backdrop_path, p.tmdb_id, p.imdb_id
+# MAGIC FROM cinestream.silver.movies m
+# MAGIC LEFT JOIN cinestream.bronze.movie_posters p ON p.movie_id = m.movie_id AND p.status = 'ok'
 
 # COMMAND ----------
 

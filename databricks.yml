@@ -38,8 +38,15 @@ resources:
           notebook_task:
             notebook_path: databricks/02_silver
             source: GIT
-        - task_key: gold
+        - task_key: cartazes
           depends_on: [{ task_key: silver }]
+          notebook_task:
+            notebook_path: databricks/02b_cartazes
+            source: GIT
+        # Se só o TMDB falhar, a Gold roda mesmo assim, com os cartazes que já existem
+        - task_key: gold
+          depends_on: [{ task_key: silver }, { task_key: cartazes }]
+          run_if: AT_LEAST_ONE_SUCCESS
           notebook_task:
             notebook_path: databricks/03_gold
             source: GIT
